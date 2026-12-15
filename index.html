@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="Organize sua viagem de fim de ano e confira o que falta antes de pegar a estrada.">
+  <title>Bora Viajar · Checklist de fim de ano</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23ff9c69'/%3E%3Cpath d='m13 29 4-18m10 18-4-18m-3 3v2m0 4v2m0 4v2' fill='none' stroke='%231a171b' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+    <symbol id="icon-road" viewBox="0 0 24 24"><path d="m5 21 4-18m10 18L15 3m-3 2v2m0 4v2m0 4v2"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="icon-verified" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-documents" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 13h8m-8 4h6"/></symbol>
+    <symbol id="icon-luggage" viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M9 10v7m6-7v7m-7 4v1m8-1v1"/></symbol>
+    <symbol id="icon-car" viewBox="0 0 24 24"><path d="m5 11 1.6-4.8A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.2L19 11m-14 6v2m14-2v2M6 11h12a2 2 0 0 1 2 2v4H4v-4a2 2 0 0 1 2-2Zm2 3h.01M16 14h.01"/></symbol>
+    <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-2-1v11H5V9m5 11v-6h4v6"/></symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m15 5 4 4m-1-6a2 2 0 0 1 3 3L9 18l-5 1 1-5Z"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
+    <symbol id="icon-progress" viewBox="0 0 24 24"><path d="M4 19h16M7 15v-3m5 3V8m5 7V5"/></symbol>
+  </svg>
+  <script>
+    const checklistIconNames = ["documents", "luggage", "car", "home", "edit", "check"];
+    window.travelIcons = Object.fromEntries(checklistIconNames.map((name) => [
+      name,
+      `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"></use></svg>`,
+    ]));
+  </script>
+
+  <header class="site-header">
+    <div class="page-width header-content">
+      <a class="brand" href="#inicio" aria-label="Bora Viajar, início">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-road"></use></svg></span>
+        Bora<span class="brand-accent"> Viajar</span>
+      </a>
+      <p class="storage-indicator">
+        <svg class="icon" aria-hidden="true"><use href="#icon-verified"></use></svg>
+        <span id="storage-status">Salvo neste dispositivo</span>
+      </p>
+    </div>
+  </header>
+
+  <main id="inicio" class="page-width">
+    <section class="hero" aria-labelledby="trip-title">
+      <img class="hero-photo" src="estrada.jpg" alt="" width="1983" height="793" fetchpriority="high">
+      <div class="hero-content">
+        <h1 id="trip-title">Viagem de<br><span>fim de ano.</span></h1>
+        <p>Organize tudo antes de pegar a estrada.</p>
+      </div>
+    </section>
+
+    <div class="trip-layout">
+      <aside class="trip-sidebar" aria-label="Progresso e revisão da viagem">
+        <section class="side-card progress-card" aria-labelledby="progress-title">
+          <div class="side-heading">
+            <span class="side-icon"><svg class="icon" aria-hidden="true"><use href="#icon-progress"></use></svg></span>
+            <h2 id="progress-title">Seu progresso</h2>
+          </div>
+          <div class="progress-summary">
+            <strong id="progress-percent">0%</strong>
+            <span><span id="progress-completed">0</span> de <span id="progress-total">20</span> itens prontos</span>
+          </div>
+          <progress id="progress-bar" value="0" max="20" aria-label="Progresso da lista de viagem"></progress>
+          <div id="progress-categories" class="category-progress"></div>
+        </section>
+
+        <section class="side-card road-card" aria-labelledby="road-title">
+          <div class="side-heading">
+            <span class="side-icon"><svg class="icon" aria-hidden="true"><use href="#icon-road"></use></svg></span>
+            <h2 id="road-title">Modo estrada</h2>
+          </div>
+          <p id="road-description">Uma revisão para o passageiro, com um item por vez e botões grandes.</p>
+          <button type="button" class="button button-road" id="review-start" aria-describedby="road-description">
+            Iniciar revisão <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+          </button>
+        </section>
+      </aside>
+
+      <section class="checklist" aria-labelledby="checklist-title">
+        <div class="checklist-heading">
+          <div>
+            <h2 id="checklist-title">Checklist da viagem</h2>
+            <p>Toque nos itens que já estão prontos.</p>
+          </div>
+          <button type="button" class="button button-primary" id="add-item">
+            <svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg> Adicionar item
+          </button>
+        </div>
+
+        <div class="checklist-controls">
+          <div class="category-filters" id="category-filters" role="group" aria-label="Filtrar por categoria">
+            <button type="button" data-category="all" aria-pressed="true">Tudo</button>
+            <button type="button" data-category="documents" aria-pressed="false">Documentos</button>
+            <button type="button" data-category="luggage" aria-pressed="false">Bagagem</button>
+            <button type="button" data-category="car" aria-pressed="false">Carro</button>
+            <button type="button" data-category="home" aria-pressed="false">Casa</button>
+          </div>
+          <label class="pending-filter">
+            <input id="pending-only" type="checkbox" role="switch">
+            <span class="switch-track" aria-hidden="true"></span>
+            Só pendentes
+          </label>
+        </div>
+
+        <div id="checklist-groups" class="checklist-groups"></div>
+        <noscript><p class="empty-state">Ative o JavaScript no navegador para usar a lista.</p></noscript>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="item-dialog" class="dialog" aria-labelledby="item-dialog-title">
+    <form id="item-form">
+      <div class="dialog-heading">
+        <h2 id="item-dialog-title">Adicionar item</h2>
+        <button type="button" id="item-close" class="icon-button" aria-label="Fechar formulário"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
+      </div>
+      <label class="field">Item
+        <input id="item-name" type="text" maxlength="100" placeholder="Ex. Óculos de sol" required autofocus>
+      </label>
+      <label class="field">Detalhes <span class="field-hint">(opcional)</span>
+        <textarea id="item-detail" maxlength="240" rows="2" placeholder="Algo que você quer lembrar"></textarea>
+      </label>
+      <label class="field">Categoria
+        <select id="item-category" required>
+          <option value="documents">Documentos</option>
+          <option value="luggage">Bagagem</option>
+          <option value="car">Carro</option>
+          <option value="home">Casa</option>
+        </select>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="item-delete" class="button button-danger" hidden><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg> Excluir</button>
+        <button type="button" id="item-cancel" class="button button-secondary">Cancelar</button>
+        <button type="submit" id="item-save" class="button button-primary">Salvar item</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="review-dialog" class="dialog review-dialog" aria-labelledby="review-dialog-title">
+    <div class="dialog-heading">
+      <div class="side-heading">
+        <span class="side-icon"><svg class="icon" aria-hidden="true"><use href="#icon-road"></use></svg></span>
+        <h2 id="review-dialog-title">Modo estrada</h2>
+      </div>
+      <button type="button" id="review-close" class="icon-button" aria-label="Fechar modo estrada"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
+    </div>
+    <div id="review-content">
+      <div class="review-item">
+        <div class="review-meta">
+          <span id="review-category"></span>
+          <span id="review-count"></span>
+        </div>
+        <h3 id="review-title" tabindex="-1"></h3>
+        <p id="review-detail"></p>
+      </div>
+      <div class="review-actions">
+        <button type="button" id="review-next" class="button button-secondary">Pular</button>
+        <button type="button" id="review-done" class="button button-primary"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg> Marcar como pronto</button>
+      </div>
+    </div>
+    <div id="review-empty" class="review-empty" hidden>
+      <span class="side-icon"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span>
+      <h3>Tudo pronto!</h3>
+      <p>Vocês conferiram todos os itens da lista. Boa viagem!</p>
+      <button type="button" id="review-finish" class="button button-primary">Voltar à lista</button>
+    </div>
+  </dialog>
+
+  <div id="live-status" class="sr-only" role="status"></div>
+</body>
+</html>
