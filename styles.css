@@ -153,20 +153,25 @@ main.page-width { padding-block: 29px 62px; }
   gap: 9px 14px;
   margin-block: 19px 15px;
 }
-.category-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+.category-filters { display: flex; flex-wrap: wrap; gap: 7px; min-width: 0; max-width: 100%; }
 .category-filters button {
   min-height: 38px;
-  padding: 0 12px;
+  max-width: 100%;
+  padding: 6px 12px;
   border: 1px solid var(--outline);
   border-radius: 9px;
   background: #181c26;
   color: #c8cbd4;
   font-size: .81rem;
   font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
   transition: background-color 150ms, border-color 150ms, color 150ms;
 }
 .category-filters button:hover { background: #232a37; color: #fff; }
 .category-filters button[aria-pressed='true'] { background: #3f2a28; border-color: #744638; color: #ffba96; }
+.checklist-options { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.category-manager-button { min-height: 38px; padding-inline: 10px; font-size: .78rem; }
 .pending-filter { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; color: #c3c8d4; font-size: .79rem; cursor: pointer; }
 .pending-filter input { position: absolute; width: 32px; height: 20px; margin: 0; opacity: 0; }
 .switch-track { position: relative; display: inline-block; width: 32px; height: 19px; border: 1px solid #4a5366; border-radius: 20px; background: #2a3040; }
@@ -201,7 +206,7 @@ main.page-width { padding-block: 29px 62px; }
   background: var(--category-fill, #3c2929);
 }
 .group-heading { min-width: 0; }
-.group-heading h3 { font-size: 1.01rem; font-weight: 700; letter-spacing: -.015em; }
+.group-heading h3 { font-size: 1.01rem; font-weight: 700; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .group-count { margin-left: auto; color: var(--muted); font-size: .79rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .group-items { padding: 0; margin: 0; list-style: none; }
 .checklist-item { display: flex; align-items: stretch; min-height: 65px; margin-inline: 17px; }
@@ -258,8 +263,9 @@ main.page-width { padding-block: 29px 62px; }
 #progress-bar::-webkit-progress-value { border-radius: 20px; background: var(--accent); transition: width 200ms; }
 #progress-bar::-moz-progress-bar { border-radius: 20px; background: var(--accent); }
 .category-progress { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--outline); }
-.category-progress-row { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 9px; color: #c3c9d6; font-size: .82rem; }
+.category-progress-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 9px; color: #c3c9d6; font-size: .82rem; }
 .category-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--category-color, var(--accent)); }
+.category-name { overflow-wrap: anywhere; }
 .category-count { color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
 .road-card { border-color: #4c342f; background: linear-gradient(125deg, #2b2229, #201d26 80%); }
 .road-card .side-icon { background: #482f2e; }
@@ -299,10 +305,33 @@ main.page-width { padding-block: 29px 62px; }
 .field textarea { resize: vertical; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 22px; }
 .dialog-actions .button-danger { margin-right: auto; }
+.categories-dialog { width: min(520px, calc(100% - 28px)); }
+.category-manager-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.category-manager-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 59px;
+  padding: 6px 9px;
+  border: 1px solid var(--outline);
+  border-radius: 11px;
+  background: #151a24;
+}
+.category-manager-copy { display: grid; gap: 3px; min-width: 0; }
+.category-manager-name { line-height: 1.26; font-size: .91rem; font-weight: 650; overflow-wrap: anywhere; }
+.category-manager-count, .category-delete-message { color: var(--muted); font-size: .82rem; }
+.category-manager-actions { display: flex; align-items: center; }
+.categories-dialog .category-manager-actions .icon-button { margin: 0; }
+.category-new-button { width: 100%; margin-top: 14px; }
+.category-form-title { margin-bottom: 12px; font-size: 1.1rem; overflow-wrap: anywhere; }
+.category-delete-message { margin-bottom: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+#category-delete-form .button-danger { margin-right: 0; }
 .review-dialog { width: min(530px, calc(100% - 28px)); }
 .review-item { padding: clamp(14px, 4vw, 24px); border: 1px solid #343e52; border-radius: 13px; background: #141a25; }
 .review-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .82rem; }
-#review-category { border-radius: 6px; padding: 4px 8px; color: var(--category-color, var(--accent)); background: var(--category-fill, #3c2929); font-weight: 700; }
+#review-category { border-radius: 6px; padding: 4px 8px; color: var(--category-color, var(--accent)); background: var(--category-fill, #3c2929); font-weight: 700; overflow-wrap: anywhere; }
+#review-count { flex: none; }
 .review-item h3, .review-empty h3 { margin-top: 16px; font-size: clamp(1.52rem, 5vw, 2rem); letter-spacing: -.041em; line-height: 1.13; overflow-wrap: anywhere; }
 .review-item p, .review-empty p { margin-top: 9px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
 .review-actions { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 16px; }
@@ -359,12 +388,16 @@ main.page-width { padding-block: 29px 62px; }
   .checklist-controls { gap: 4px 10px; margin-block: 13px 9px; }
   .category-filters { gap: 5px; }
   .category-filters button { min-height: 44px; padding-inline: 8px; font-size: .74rem; }
+  .checklist-options { width: 100%; }
+  .category-manager-button { min-height: 44px; font-size: .74rem; }
   .pending-filter { min-height: 44px; }
   .group-header { min-height: 60px; padding: 10px 12px; }
   .checklist-item { min-height: 63px; margin-inline: 12px; }
   .item-label { gap: 10px; }
   .item-edit { margin-left: 3px; }
   .dialog { padding: 16px; }
+  .category-manager-row { gap: 7px; padding-inline: 7px; }
+  .category-manager-row .group-icon { width: 30px; height: 30px; }
   .review-actions .button { padding-inline: 13px; }
 }
 

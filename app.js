@@ -1,6 +1,6 @@
 "use strict";
 
-const categories = [
+const defaultCategoryDefinitions = [
   {
     id: "documents",
     name: "Documentos",
@@ -47,19 +47,30 @@ const categories = [
   },
 ];
 
-const storageKey = "viagem-fim-de-ano.checklist.v1";
+const storageKey = "viagem-fim-de-ano.checklist.v2";
+const legacyStorageKey = "viagem-fim-de-ano.checklist.v1";
 const byId = (id) => document.getElementById(id);
 const categoryFilters = byId("category-filters");
 const pendingOnly = byId("pending-only");
 const checklistGroups = byId("checklist-groups");
 const progressBar = byId("progress-bar");
 const progressCategories = byId("progress-categories");
+const addItem = byId("add-item");
 const itemDialog = byId("item-dialog");
 const itemForm = byId("item-form");
 const itemName = byId("item-name");
 const itemDetail = byId("item-detail");
 const itemCategory = byId("item-category");
 const itemDelete = byId("item-delete");
+const categoriesDialog = byId("categories-dialog");
+const categoryOverview = byId("category-overview");
+const categoryManagerList = byId("category-manager-list");
+const categoryNew = byId("category-new");
+const categoryForm = byId("category-form");
+const categoryName = byId("category-name");
+const categoryDeleteForm = byId("category-delete-form");
+const categoryDestination = byId("category-destination");
+const categoryDeleteSubmit = byId("category-delete-submit");
 const reviewDialog = byId("review-dialog");
 const reviewTitle = byId("review-title");
 const reviewDone = byId("review-done");
@@ -70,12 +81,17 @@ reviewTitle.setAttribute("aria-live", "polite");
 
 let activeCategory = "all";
 let editingId = null;
+let editingCategoryId = null;
 let reviewIndex = 0;
 let reviewItemId = null;
-let items = loadItems();
+let { categories, items } = loadState();
+
+function defaultCategories() {
+  return defaultCategoryDefinitions.map(({ id, name }) => ({ id, name }));
+}
 
 function defaultItems() {
-  return categories.flatMap(({ id, items: entries }) =>
+  return defaultCategoryDefinitions.flatMap(({ id, items: entries }) =>
     entries.map(([name, detail], index) => ({
       id: `${id}-${index + 1}`,
       category: id,
@@ -86,50 +102,87 @@ function defaultItems() {
   );
 }
 
-function readItems(value) {
-  if (value === null) return defaultItems();
+function defaultState() {
+  return { categories: defaultCategories(), items: defaultItems() };
+}
 
-  try {
-    const records = JSON.parse(value);
-    if (!Array.isArray(records)) return defaultItems();
-
-    const ids = new Set();
-    const restored = [];
-    for (const record of records) {
-      if (
-        !record ||
-        typeof record.id !== "string" ||
-        !record.id ||
-        ids.has(record.id) ||
-        typeof record.name !== "string" ||
-        !record.name.trim() ||
-        !categories.some(({ id }) => id === record.category)
-      ) {
-        continue;
-      }
-
-      ids.add(record.id);
-      restored.push({
-        id: record.id,
-        name: record.name,
-        detail: typeof record.detail === "string" ? record.detail : "",
-        category: record.category,
-        checked: record.checked === true,
-      });
+function readCategories(records) {
+  const ids = new Set(["all"]);
+  return records.flatMap((record) => {
+    if (
+      !record ||
+      typeof record.id !== "string" ||
+      !/^[a-zA-Z0-9_-]+$/.test(record.id) ||
+      ids.has(record.id) ||
+      typeof record.name !== "string" ||
+      !record.name.trim()
+    ) {
+      return [];
     }
 
-    return records.length && !restored.length ? defaultItems() : restored;
+    ids.add(record.id);
+    return [{ id: record.id, name: record.name }];
+  });
+}
+
+function readItems(records, availableCategories) {
+  const categoryIds = new Set(availableCategories.map(({ id }) => id));
+  const ids = new Set();
+  const restored = [];
+  for (const record of records) {
+    if (
+      !record ||
+      typeof record.id !== "string" ||
+      !record.id ||
+      ids.has(record.id) ||
+      typeof record.name !== "string" ||
+      !record.name.trim() ||
+      !categoryIds.has(record.category)
+    ) {
+      continue;
+    }
+
+    ids.add(record.id);
+    restored.push({
+      id: record.id,
+      name: record.name,
+      detail: typeof record.detail === "string" ? record.detail : "",
+      category: record.category,
+      checked: record.checked === true,
+    });
+  }
+
+  return restored;
+}
+
+function readState(value) {
+  if (value === null) return defaultState();
+
+  try {
+    const data = JSON.parse(value);
+    if (Array.isArray(data)) {
+      const legacyCategories = defaultCategories();
+      const legacyItems = readItems(data, legacyCategories);
+      return data.length && !legacyItems.length
+        ? defaultState()
+        : { categories: legacyCategories, items: legacyItems };
+    }
+
+    if (!Array.isArray(data?.categories) || !Array.isArray(data?.items)) return defaultState();
+
+    const restoredCategories = readCategories(data.categories);
+    return { categories: restoredCategories, items: readItems(data.items, restoredCategories) };
   } catch {
-    return defaultItems();
+    return defaultState();
   }
 }
 
-function loadItems() {
+function loadState() {
   try {
-    return readItems(localStorage.getItem(storageKey));
+    return readState(localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey));
   } catch {
     setStorageStatus(false);
-    return defaultItems();
+    return defaultState();
   }
 }
 
@@ -139,9 +192,9 @@ function setStorageStatus(available) {
   status.textContent = available ? "Salvo neste dispositivo" : "Salvo só nesta sessão";
 }
 
-function saveItems() {
+function saveState() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(items));
+    localStorage.setItem(storageKey, JSON.stringify({ categories, items }));
     setStorageStatus(true);
   } catch {
     setStorageStatus(false);
@@ -164,6 +217,36 @@ function iconElement(tag, className, name) {
   node.setAttribute("aria-hidden", "true");
   node.innerHTML = window.travelIcons?.[name] ?? "";
   return node;
+}
+
+function categoryIcon(id) {
+  return defaultCategoryDefinitions.some((category) => category.id === id) ? id : "folder";
+}
+
+function categoryOption({ id, name }) {
+  const option = element("option", "", name);
+  option.value = id;
+  return option;
+}
+
+function renderCategoryFilters() {
+  if (!categories.some(({ id }) => id === activeCategory)) activeCategory = "all";
+
+  const existing = [...categoryFilters.querySelectorAll("button[data-category]")];
+  const buttons = [{ id: "all", name: "Tudo" }, ...categories].map(({ id, name }) => {
+    const button = existing.find(({ dataset }) => dataset.category === id) ?? element("button");
+    button.type = "button";
+    button.dataset.category = id;
+    if (button.textContent !== name) button.textContent = name;
+    button.setAttribute("aria-pressed", String(id === activeCategory));
+    return button;
+  });
+
+  if (existing.length !== buttons.length || buttons.some((button, index) => button !== existing[index])) {
+    const focused = document.activeElement;
+    categoryFilters.replaceChildren(...buttons);
+    if (existing.includes(focused)) (buttons.find((button) => button === focused) ?? buttons[0]).focus();
+  }
 }
 
 function renderProgress() {
@@ -250,7 +333,7 @@ function renderChecklist() {
     const header = element("div", "group-header");
     const heading = element("div", "group-heading");
     heading.append(element("h3", "", name));
-    header.append(iconElement("span", "group-icon", id), heading, element("span", "group-count", `${completed}/${entries.length}`));
+    header.append(iconElement("span", "group-icon", categoryIcon(id)), heading, element("span", "group-count", `${completed}/${entries.length}`));
 
     const list = element("ul", "group-items");
     list.append(...visible.map(renderItem));
@@ -260,11 +343,18 @@ function renderChecklist() {
 
   if (!groups.length) {
     const empty = element("div", "empty-state");
-    const heading = pendingOnly.checked ? "Nenhum item pendente" : "Sua lista está vazia aqui";
-    const detail = pendingOnly.checked
-      ? "Desative o filtro para ver todos os itens."
-      : "Use “Adicionar item” para incluir o que falta lembrar.";
-    empty.append(element("h3", "", heading), element("p", "", detail));
+    if (!categories.length) {
+      empty.append(
+        element("h3", "", "Crie uma categoria para começar"),
+        element("p", "", "Use “Gerenciar categorias” para criar uma categoria e adicionar itens à lista."),
+      );
+    } else {
+      const heading = pendingOnly.checked ? "Nenhum item pendente" : "Sua lista está vazia aqui";
+      const detail = pendingOnly.checked
+        ? "Desative o filtro para ver todos os itens."
+        : "Use “Adicionar item” para incluir o que falta lembrar.";
+      empty.append(element("h3", "", heading), element("p", "", detail));
+    }
     groups.push(empty);
   }
 
@@ -272,11 +362,8 @@ function renderChecklist() {
 }
 
 function render() {
-  for (const button of categoryFilters.querySelectorAll("[data-category]")) {
-    const active = button.dataset.category === activeCategory;
-    button.setAttribute("aria-pressed", String(active));
-  }
-
+  renderCategoryFilters();
+  addItem.disabled = !categories.length;
   renderProgress();
   renderChecklist();
   if (reviewDialog.open) renderReview();
@@ -284,7 +371,7 @@ function render() {
 
 function setChecked(item, checked) {
   item.checked = checked;
-  saveItems();
+  saveState();
   render();
   announce(checked ? `${item.name} marcado como pronto.` : `${item.name} voltou para os pendentes.`);
 }
@@ -294,16 +381,23 @@ function newId() {
 }
 
 function openItemDialog(item) {
+  if (!categories.length) return;
+
   editingId = item?.id ?? null;
   byId("item-dialog-title").textContent = item ? "Editar item" : "Adicionar item";
   byId("item-save").textContent = item ? "Salvar alterações" : "Adicionar item";
   itemName.setCustomValidity("");
   itemName.value = item?.name ?? "";
   itemDetail.value = item?.detail ?? "";
-  itemCategory.value = item?.category ?? (activeCategory === "all" ? categories[0].id : activeCategory);
+  renderItemCategories(item?.category ?? activeCategory);
   itemDelete.hidden = !item;
   itemDialog.showModal();
   itemName.focus();
+}
+
+function renderItemCategories(selected) {
+  itemCategory.replaceChildren(...categories.map(categoryOption));
+  itemCategory.value = categories.some(({ id }) => id === selected) ? selected : categories[0]?.id ?? "";
 }
 
 function saveItem(event) {
@@ -318,8 +412,12 @@ function saveItem(event) {
 
   const position = [...checklistGroups.querySelectorAll(".checklist-item")].findIndex(({ dataset }) => dataset.itemId === editingId);
   const category = itemCategory.value;
+  if (!categories.some(({ id }) => id === category)) return;
+
   const detail = itemDetail.value.trim();
   const existing = items.find(({ id }) => id === editingId);
+  if (editingId && !existing) return;
+
   if (existing) {
     Object.assign(existing, { name, category, detail });
   } else {
@@ -327,7 +425,7 @@ function saveItem(event) {
     if (activeCategory !== "all") activeCategory = category;
   }
 
-  saveItems();
+  saveState();
   itemDialog.close();
   render();
   if (existing) restoreChecklistFocus(existing.id, position, ".item-edit");
@@ -340,11 +438,198 @@ function deleteItem() {
 
   const position = [...checklistGroups.querySelectorAll(".checklist-item")].findIndex(({ dataset }) => dataset.itemId === editingId);
   const [removed] = items.splice(index, 1);
-  saveItems();
+  saveState();
   itemDialog.close();
   render();
   restoreChecklistFocus(removed.id, position, ".item-edit");
   announce(`${removed.name} removido da lista.`);
+}
+
+function categoryItemCount(id) {
+  return items.filter((item) => item.category === id).length;
+}
+
+function itemCountText(count) {
+  return `${count} ${count === 1 ? "item" : "itens"}`;
+}
+
+function categoryAction(category, action, label, icon, onClick) {
+  const button = element("button", "icon-button");
+  button.type = "button";
+  button.dataset.categoryAction = action;
+  button.setAttribute("aria-label", `${label} categoria ${category.name}`);
+  button.append(iconElement("span", "", icon));
+  button.addEventListener("click", () => onClick(category));
+  return button;
+}
+
+function renderCategoryManagerList() {
+  const rows = categories.map((category) => {
+    const { id, name } = category;
+    const row = element("li", "category-manager-row");
+    row.dataset.category = id;
+    const copy = element("div", "category-manager-copy");
+    copy.append(
+      element("span", "category-manager-name", name),
+      element("span", "category-manager-count", itemCountText(categoryItemCount(id))),
+    );
+    const actions = element("div", "category-manager-actions");
+    actions.append(
+      categoryAction(category, "edit", "Editar", "edit", openCategoryForm),
+      categoryAction(category, "delete", "Excluir", "trash", openCategoryDeleteForm),
+    );
+    row.append(iconElement("span", "category-manager-icon group-icon", categoryIcon(id)), copy, actions);
+    return row;
+  });
+
+  if (!rows.length) rows.push(element("li", "empty-state", "Nenhuma categoria criada."));
+  categoryManagerList.replaceChildren(...rows);
+}
+
+function setCategoryView(view) {
+  categoryOverview.hidden = view !== "overview";
+  categoryForm.hidden = view !== "edit";
+  categoryDeleteForm.hidden = view !== "delete";
+}
+
+function showCategoryOverview(id, action) {
+  editingCategoryId = null;
+  setCategoryView("overview");
+  renderCategoryManagerList();
+
+  if (!categoriesDialog.open) return;
+
+  const row = [...categoryManagerList.querySelectorAll(".category-manager-row")]
+    .find(({ dataset }) => dataset.category === id);
+  const button = action && row?.querySelector(`[data-category-action="${action}"]`);
+  (button || categoryNew).focus();
+}
+
+function announceCategory(message) {
+  byId("category-dialog-status").textContent = message;
+}
+
+function openCategoryForm(category) {
+  editingCategoryId = category?.id ?? null;
+  byId("category-form-title").textContent = category ? "Editar categoria" : "Nova categoria";
+  byId("category-save").textContent = category ? "Salvar alterações" : "Criar categoria";
+  categoryName.setCustomValidity("");
+  categoryName.value = category?.name ?? "";
+  setCategoryView("edit");
+  categoryName.focus();
+}
+
+function saveCategory(event) {
+  event.preventDefault();
+
+  const name = categoryName.value.trim();
+  if (!name) {
+    categoryName.setCustomValidity("Digite um nome para a categoria.");
+    categoryName.reportValidity();
+    return;
+  }
+
+  const normalizedName = name.toLocaleLowerCase("pt-BR").normalize();
+  const duplicate = categories.some((category) =>
+    category.id !== editingCategoryId && category.name.trim().toLocaleLowerCase("pt-BR").normalize() === normalizedName,
+  );
+  if (duplicate) {
+    categoryName.setCustomValidity("Já existe uma categoria com esse nome.");
+    categoryName.reportValidity();
+    return;
+  }
+
+  const existing = categories.find(({ id }) => id === editingCategoryId);
+  if (editingCategoryId && !existing) return;
+
+  const category = existing ?? { id: `category-${newId()}`, name };
+  category.name = name;
+  if (!existing) categories.push(category);
+
+  saveState();
+  render();
+  showCategoryOverview(category.id, "edit");
+  announceCategory(existing ? `Categoria ${name} atualizada.` : `Categoria ${name} criada.`);
+}
+
+function openCategoryDeleteForm(category) {
+  editingCategoryId = category.id;
+  setCategoryView("delete");
+  renderCategoryDeleteForm(category);
+  if (categoryDestination.required) categoryDestination.focus();
+  else byId("category-delete-cancel").focus();
+}
+
+function renderCategoryDeleteForm(category, selected = "") {
+  const count = categoryItemCount(category.id);
+  const alternatives = categories.filter(({ id }) => id !== category.id);
+  const canMove = count > 0 && alternatives.length > 0;
+  const label = byId("category-delete-message");
+  byId("category-delete-title").textContent = `Excluir ${category.name}?`;
+  if (canMove) {
+    label.textContent = `Escolha para onde mover ${itemCountText(count)}. As marcações serão mantidas.`;
+  } else if (count) {
+    label.textContent = `Esta categoria contém ${itemCountText(count)}. Crie outra categoria para poder mover os itens e excluí-la.`;
+  } else {
+    label.textContent = "Esta categoria está vazia e será removida da lista.";
+  }
+
+  byId("category-destination-field").hidden = !canMove;
+  categoryDestination.required = canMove;
+  const placeholder = categoryOption({ id: "", name: "Selecione uma categoria" });
+  placeholder.disabled = true;
+  categoryDestination.replaceChildren(placeholder, ...alternatives.map(categoryOption));
+  categoryDestination.value = canMove && alternatives.some(({ id }) => id === selected) ? selected : "";
+  updateCategoryDeleteSubmit();
+}
+
+function updateCategoryDeleteSubmit() {
+  const count = categoryItemCount(editingCategoryId);
+  categoryDeleteSubmit.disabled = count > 0 && !categoryDestination.value;
+}
+
+function deleteCategory(event) {
+  event.preventDefault();
+
+  const category = categories.find(({ id }) => id === editingCategoryId);
+  if (!category) return;
+
+  const entries = items.filter((item) => item.category === category.id);
+  const destination = categories.find(({ id }) => id !== category.id && id === categoryDestination.value);
+  if (entries.length && !destination) return;
+
+  for (const item of entries) item.category = destination.id;
+  categories = categories.filter(({ id }) => id !== category.id);
+  if (activeCategory === category.id) activeCategory = destination?.id ?? "all";
+
+  saveState();
+  render();
+  showCategoryOverview(destination?.id, "edit");
+  announceCategory(entries.length
+    ? `Categoria ${category.name} excluída. ${itemCountText(entries.length)} na categoria ${destination.name}.`
+    : `Categoria ${category.name} excluída.`);
+}
+
+function refreshCategoryDialog() {
+  if (!categoriesDialog.open) return;
+
+  if (!categoryOverview.hidden) {
+    const focused = document.activeElement;
+    const row = focused?.closest(".category-manager-row");
+    if (row) showCategoryOverview(row.dataset.category, focused.dataset.categoryAction);
+    else renderCategoryManagerList();
+    return;
+  }
+
+  if (!editingCategoryId) return;
+
+  const category = categories.find(({ id }) => id === editingCategoryId);
+  if (category) {
+    if (!categoryDeleteForm.hidden) renderCategoryDeleteForm(category, categoryDestination.value);
+  } else {
+    showCategoryOverview();
+    announceCategory("Esta categoria já foi excluída em outra aba.");
+  }
 }
 
 function pendingItems() {
@@ -384,12 +669,27 @@ categoryFilters.addEventListener("click", (event) => {
 });
 
 pendingOnly.addEventListener("change", renderChecklist);
-byId("add-item").addEventListener("click", () => openItemDialog());
+addItem.addEventListener("click", () => openItemDialog());
 byId("item-cancel").addEventListener("click", () => itemDialog.close());
 byId("item-close").addEventListener("click", () => itemDialog.close());
 itemForm.addEventListener("submit", saveItem);
 itemName.addEventListener("input", () => itemName.setCustomValidity(""));
 itemDelete.addEventListener("click", deleteItem);
+
+byId("manage-categories").addEventListener("click", () => {
+  announceCategory("");
+  showCategoryOverview();
+  categoriesDialog.showModal();
+  categoryNew.focus();
+});
+byId("categories-close").addEventListener("click", () => categoriesDialog.close());
+categoryNew.addEventListener("click", () => openCategoryForm());
+byId("category-form-cancel").addEventListener("click", () => showCategoryOverview(editingCategoryId, "edit"));
+byId("category-delete-cancel").addEventListener("click", () => showCategoryOverview(editingCategoryId, "delete"));
+categoryForm.addEventListener("submit", saveCategory);
+categoryName.addEventListener("input", () => categoryName.setCustomValidity(""));
+categoryDeleteForm.addEventListener("submit", deleteCategory);
+categoryDestination.addEventListener("change", updateCategoryDeleteSubmit);
 
 byId("review-start").addEventListener("click", () => {
   reviewIndex = 0;
@@ -409,8 +709,19 @@ reviewDone.addEventListener("click", () => {
 });
 
 window.addEventListener("storage", (event) => {
-  if ((event.key !== storageKey && event.key !== null) || event.storageArea !== localStorage) return;
-  items = readItems(event.newValue);
+  if (event.storageArea !== localStorage) return;
+  if (event.key === legacyStorageKey && localStorage.getItem(storageKey) !== null) return;
+  if (event.key !== storageKey && event.key !== legacyStorageKey && event.key !== null) return;
+
+  ({ categories, items } = loadState());
+  if (itemDialog.open) {
+    if (!categories.length || (editingId && !items.some(({ id }) => id === editingId))) {
+      itemDialog.close();
+    } else {
+      renderItemCategories(itemCategory.value);
+    }
+  }
+  refreshCategoryDialog();
   if (reviewDialog.open) {
     const position = pendingItems().findIndex(({ id }) => id === reviewItemId);
     if (position >= 0) reviewIndex = position;

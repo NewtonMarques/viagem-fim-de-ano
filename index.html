@@ -7,8 +7,8 @@
   <meta name="description" content="Organize sua viagem de fim de ano e confira o que falta antes de pegar a estrada.">
   <title>Bora Viajar · Checklist de fim de ano</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23ff9c69'/%3E%3Cpath d='m13 29 4-18m10 18-4-18m-3 3v2m0 4v2m0 4v2' fill='none' stroke='%231a171b' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=2">
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
@@ -20,6 +20,7 @@
     <symbol id="icon-luggage" viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="15" rx="2"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M9 10v7m6-7v7m-7 4v1m8-1v1"/></symbol>
     <symbol id="icon-car" viewBox="0 0 24 24"><path d="m5 11 1.6-4.8A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.2L19 11m-14 6v2m14-2v2M6 11h12a2 2 0 0 1 2 2v4H4v-4a2 2 0 0 1 2-2Zm2 3h.01M16 14h.01"/></symbol>
     <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-2-1v11H5V9m5 11v-6h4v6"/></symbol>
+    <symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 11h18"/></symbol>
     <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m15 5 4 4m-1-6a2 2 0 0 1 3 3L9 18l-5 1 1-5Z"/></symbol>
     <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -27,7 +28,7 @@
     <symbol id="icon-progress" viewBox="0 0 24 24"><path d="M4 19h16M7 15v-3m5 3V8m5 7V5"/></symbol>
   </svg>
   <script>
-    const checklistIconNames = ["documents", "luggage", "car", "home", "edit", "check"];
+    const checklistIconNames = ["documents", "luggage", "car", "home", "folder", "edit", "check", "trash"];
     window.travelIcons = Object.fromEntries(checklistIconNames.map((name) => [
       name,
       `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"></use></svg>`,
@@ -97,16 +98,17 @@
         <div class="checklist-controls">
           <div class="category-filters" id="category-filters" role="group" aria-label="Filtrar por categoria">
             <button type="button" data-category="all" aria-pressed="true">Tudo</button>
-            <button type="button" data-category="documents" aria-pressed="false">Documentos</button>
-            <button type="button" data-category="luggage" aria-pressed="false">Bagagem</button>
-            <button type="button" data-category="car" aria-pressed="false">Carro</button>
-            <button type="button" data-category="home" aria-pressed="false">Casa</button>
           </div>
-          <label class="pending-filter">
-            <input id="pending-only" type="checkbox" role="switch">
-            <span class="switch-track" aria-hidden="true"></span>
-            Só pendentes
-          </label>
+          <div class="checklist-options">
+            <label class="pending-filter">
+              <input id="pending-only" type="checkbox" role="switch">
+              <span class="switch-track" aria-hidden="true"></span>
+              Só pendentes
+            </label>
+            <button type="button" id="manage-categories" class="button button-secondary category-manager-button" aria-haspopup="dialog">
+              <svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg> Gerenciar categorias
+            </button>
+          </div>
         </div>
 
         <div id="checklist-groups" class="checklist-groups"></div>
@@ -128,12 +130,7 @@
         <textarea id="item-detail" maxlength="240" rows="2" placeholder="Algo que você quer lembrar"></textarea>
       </label>
       <label class="field">Categoria
-        <select id="item-category" required>
-          <option value="documents">Documentos</option>
-          <option value="luggage">Bagagem</option>
-          <option value="car">Carro</option>
-          <option value="home">Casa</option>
-        </select>
+        <select id="item-category" required></select>
       </label>
       <div class="dialog-actions">
         <button type="button" id="item-delete" class="button button-danger" hidden><svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg> Excluir</button>
@@ -141,6 +138,44 @@
         <button type="submit" id="item-save" class="button button-primary">Salvar item</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="categories-dialog" class="dialog categories-dialog" aria-labelledby="categories-title">
+    <div class="dialog-heading">
+      <div class="side-heading">
+        <span class="side-icon"><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg></span>
+        <h2 id="categories-title">Gerenciar categorias</h2>
+      </div>
+      <button type="button" id="categories-close" class="icon-button" aria-label="Fechar categorias"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
+    </div>
+    <div id="category-overview">
+      <ul id="category-manager-list" class="category-manager-list" aria-label="Categorias da viagem"></ul>
+      <button type="button" id="category-new" class="button button-primary category-new-button">
+        <svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg> Nova categoria
+      </button>
+    </div>
+    <form id="category-form" hidden>
+      <h3 id="category-form-title" class="category-form-title">Nova categoria</h3>
+      <label class="field">Nome da categoria
+        <input id="category-name" type="text" maxlength="50" placeholder="Ex. Praia" required>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="category-form-cancel" class="button button-secondary">Cancelar</button>
+        <button type="submit" id="category-save" class="button button-primary">Salvar categoria</button>
+      </div>
+    </form>
+    <form id="category-delete-form" hidden>
+      <h3 id="category-delete-title" class="category-form-title" tabindex="-1">Excluir categoria</h3>
+      <p id="category-delete-message" class="category-delete-message"></p>
+      <label class="field" id="category-destination-field">Mover itens para
+        <select id="category-destination" aria-describedby="category-delete-message" required></select>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" id="category-delete-cancel" class="button button-secondary">Cancelar</button>
+        <button type="submit" id="category-delete-submit" class="button button-danger">Excluir categoria</button>
+      </div>
+    </form>
+    <div id="category-dialog-status" class="sr-only" role="status"></div>
   </dialog>
 
   <dialog id="review-dialog" class="dialog review-dialog" aria-labelledby="review-dialog-title">
