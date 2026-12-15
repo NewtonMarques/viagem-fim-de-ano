@@ -192,13 +192,14 @@ function setStorageStatus(available) {
   status.textContent = available ? "Salvo neste dispositivo" : "Salvo só nesta sessão";
 }
 
-function saveState() {
+function saveState(notify = true) {
   try {
     localStorage.setItem(storageKey, JSON.stringify({ categories, items }));
     setStorageStatus(true);
   } catch {
     setStorageStatus(false);
   }
+  if (notify) document.dispatchEvent(new Event("travel-checklist-change"));
 }
 
 function announce(message) {
@@ -708,12 +709,7 @@ reviewDone.addEventListener("click", () => {
   if (item) setChecked(item, true);
 });
 
-window.addEventListener("storage", (event) => {
-  if (event.storageArea !== localStorage) return;
-  if (event.key === legacyStorageKey && localStorage.getItem(storageKey) !== null) return;
-  if (event.key !== storageKey && event.key !== legacyStorageKey && event.key !== null) return;
-
-  ({ categories, items } = loadState());
+function refreshStateViews() {
   if (itemDialog.open) {
     if (!categories.length || (editingId && !items.some(({ id }) => id === editingId))) {
       itemDialog.close();
@@ -727,6 +723,32 @@ window.addEventListener("storage", (event) => {
     if (position >= 0) reviewIndex = position;
   }
   render();
+}
+
+window.addEventListener("storage", (event) => {
+  if (event.storageArea !== localStorage) return;
+  if (event.key === legacyStorageKey && localStorage.getItem(storageKey) !== null) return;
+  if (event.key !== storageKey && event.key !== legacyStorageKey && event.key !== null) return;
+
+  ({ categories, items } = loadState());
+  refreshStateViews();
+});
+
+window.travelChecklist = Object.freeze({
+  snapshot: () => structuredClone({ categories, items }),
+  apply(snapshot) {
+    if (!Array.isArray(snapshot?.categories) || !Array.isArray(snapshot?.items)) {
+      throw new Error("A lista compartilhada está em um formato inválido.");
+    }
+    const restored = readState(JSON.stringify(snapshot));
+    if (restored.categories.length !== snapshot.categories.length || restored.items.length !== snapshot.items.length) {
+      throw new Error("A lista compartilhada contém categorias ou itens inválidos.");
+    }
+    ({ categories, items } = restored);
+    saveState(false);
+    refreshStateViews();
+  },
+  createId: newId,
 });
 
 render();
