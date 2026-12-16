@@ -47,6 +47,9 @@ const defaultCategoryDefinitions = [
   },
 ];
 
+const sharedChecklist = location.protocol === "https:";
+if (sharedChecklist) document.querySelector(".trip-layout").hidden = true;
+
 const storageKey = "viagem-fim-de-ano.checklist.v2";
 const legacyStorageKey = "viagem-fim-de-ano.checklist.v1";
 const byId = (id) => document.getElementById(id);
@@ -178,6 +181,7 @@ function readState(value) {
 }
 
 function loadState() {
+  if (sharedChecklist) return defaultState();
   try {
     return readState(localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey));
   } catch {
@@ -193,6 +197,10 @@ function setStorageStatus(available) {
 }
 
 function saveState(notify = true) {
+  if (sharedChecklist) {
+    if (notify) document.dispatchEvent(new Event("travel-checklist-change"));
+    return;
+  }
   try {
     localStorage.setItem(storageKey, JSON.stringify({ categories, items }));
     setStorageStatus(true);
@@ -726,6 +734,7 @@ function refreshStateViews() {
 }
 
 window.addEventListener("storage", (event) => {
+  if (sharedChecklist) return;
   if (event.storageArea !== localStorage) return;
   if (event.key === legacyStorageKey && localStorage.getItem(storageKey) !== null) return;
   if (event.key !== storageKey && event.key !== legacyStorageKey && event.key !== null) return;
